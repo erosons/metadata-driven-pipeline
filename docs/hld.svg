@@ -63,7 +63,7 @@
 <circle cx="398" cy="448" r="13" fill="#0f766e"/>
 <text x="398" y="453" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
 <text x="424" y="454" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="600" fill="#1d2433" text-anchor="start">Ingest</text>
-<text x="590" y="454" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#5b6475" text-anchor="start">7 connectors, secrets from env vars</text>
+<text x="590" y="454" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#5b6475" text-anchor="start">connector found by source.type</text>
 <rect x="374" y="480" width="592" height="44" rx="8" fill="#e6f4f2" stroke="#e6f4f2" stroke-width="1.5"/>
 <circle cx="398" cy="502" r="13" fill="#0f766e"/>
 <text x="398" y="507" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>

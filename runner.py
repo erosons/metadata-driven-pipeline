@@ -19,7 +19,7 @@ import yaml
 from pydantic import ValidationError
 
 from config_model import DatasetConfig, format_errors
-from sources import describe_source, read_source
+from sources import REGISTRY, get_connector
 
 DATA_DIR = Path("data")
 LINEAGE_LOG = Path("lineage/lineage_log.jsonl")
@@ -51,8 +51,9 @@ def validate_all(paths: list) -> int:
     failures = 0
     for p in paths:
         try:
-            load_config(p)
-            print(f"[OK]      {p.name}")
+            cfg = load_config(p)
+            source_type = cfg["source"]["type"]
+            print(f"[OK]      {p.name:<28} source: {source_type} ({REGISTRY[source_type].name})")
         except ConfigError as exc:
             failures += 1
             print(f"[INVALID] {p.name}")
@@ -63,9 +64,9 @@ def validate_all(paths: list) -> int:
 
 
 # ---------- ingest ----------
-def ingest(source: dict, schema: dict) -> pd.DataFrame:
-    """Read from whichever connector the config names (see sources/)."""
-    return read_source(source, schema)
+def ingest(connector, schema: dict) -> pd.DataFrame:
+    """The runner never knows which system it is reading: the connector does."""
+    return connector.read(schema)
 
 
 # ---------- schema ----------
@@ -172,9 +173,10 @@ def run(config_path: Path) -> dict:
     name, run_id = cfg["dataset"], uuid.uuid4().hex[:8]
     run_ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
     outputs, checks, rows = {}, [], 0
+    connector = get_connector(cfg["source"])  # resolved from the config's `source.type` identifier
 
     try:
-        raw = ingest(cfg["source"], cfg["schema"])
+        raw = ingest(connector, cfg["schema"])
     except Exception as exc:  # source down, bad URL, bad JSON: record it, don't crash the batch
         status, error = "INGEST_FAILED", f"{type(exc).__name__}: {exc}"
     else:
@@ -193,7 +195,7 @@ def run(config_path: Path) -> dict:
 
     removed = apply_retention(name, cfg.get("retention", {}))
     entry = {"run_id": run_id, "dataset": name, "run_ts": run_ts,
-             "source": describe_source(cfg["source"]), "rows": rows, "status": status,
+             "source": connector.identity(), "rows": rows, "status": status,
              "outputs": outputs, "quality": checks,
              "governance": cfg.get("governance", {}), "retention_removed": removed}
     if error:
@@ -201,6 +203,7 @@ def run(config_path: Path) -> dict:
     log_lineage(entry)
 
     print(f"[{status}] {name}  run={run_id}  rows={rows}")
+    print(f"   {'source':<15} {connector.type:<14} {connector.summary()}")
     if error:
         print(f"   error: {error}")
     for c in checks:

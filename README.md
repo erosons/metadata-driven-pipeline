@@ -13,6 +13,7 @@ Companion code for the article *Metadata-Driven Data Pipelines: A Portable, YAML
 | Capability | Where |
 | --- | --- |
 | Strict config validation (unknown keys, bad types, broken rules, rules on missing columns) | `config_model.py`, `python runner.py --validate configs/` |
+| Source-agnostic runner: connectors are found by the config's `source.type` and discovered automatically | `sources/base.py`, `sources/__init__.py` |
 | Seven source connectors: mock, REST `api`, `oauth` (client credentials), `sas`, `sqlserver`, `jdbc`, `sftp` | `sources/` |
 | Credentials only from environment variables; plaintext secrets in a config are rejected | `config_model.py`, `sources/base.py` |
 | Raw → clean → curated zones (Parquet) | `runner.py` → `write` |
@@ -21,7 +22,7 @@ Companion code for the article *Metadata-Driven Data Pipelines: A Portable, YAML
 | Curated written only when every check passes | `runner.py` → `run` |
 | Lineage record per run with a non-secret description of the source, including failures (`SUCCESS`, `QUALITY_FAILED`, `INGEST_FAILED`) | `lineage/lineage_log.jsonl` |
 | Retention per zone; the newest file in a zone is never deleted | `runner.py` → `apply_retention` |
-| Tests (55) and CI: validate configs, run tests, smoke-run the pipeline | `tests/`, `.github/workflows/ci.yml` |
+| Tests (61) and CI: validate configs, run tests, smoke-run the pipeline | `tests/`, `.github/workflows/ci.yml` |
 
 **Planned, not in this repo yet:** a Spark/Databricks runner (Delta Lake, Lakeflow Declarative Pipelines expectations, Unity Catalog tags and lineage, Asset Bundles deployment).
 
@@ -34,7 +35,8 @@ metadata-driven-pipeline/
 │   └── customer_orders.yaml   # one file per dataset
 ├── config_model.py            # strict pydantic model of a config
 ├── runner.py                  # the generic runner
-├── sources/                   # one module per connector family
+├── sources/                   # connectors, discovered automatically
+│   ├── base.py                #   Connector contract + registry
 │   ├── mock.py                #   mock
 │   ├── rest.py                #   api, oauth
 │   ├── files.py               #   sas, sftp
@@ -67,11 +69,12 @@ python runner.py --validate configs/            # check configs only
 Expected output (run IDs differ):
 
 ```text
-[OK]      customer_orders.yaml
+[OK]      customer_orders.yaml         source: mock (Mock generator)
 
 1/1 configs valid
 
-[SUCCESS] customer_orders  run=9a40ea83  rows=500
+[SUCCESS] customer_orders  run=dd0c2bc9  rows=500
+   source          mock           rows=500, seed=42
    row_count       (table)        PASS
    type_cast       (all)          PASS
    not_null        order_id       PASS
@@ -110,7 +113,72 @@ Security defaults:
 - `table:` names are checked against a strict pattern; use `query:` for anything more complex.
 - The lineage log records where data came from (host, database, table, URL, path), never credentials.
 
-Adding a source type means writing a reader in `sources/`, registering it in `sources/__init__.py`, and adding its config model in `config_model.py`. The runner does not change.
+## How the runner stays source-agnostic
+
+`runner.py` never imports a connector and never branches on the source type (a test enforces this). It makes one call:
+
+```python
+connector = get_connector(cfg["source"])   # looks up the class registered under source.type
+raw = connector.read(schema)               # every connector returns a pandas DataFrame
+```
+
+Every connector follows the same contract, defined in `sources/base.py`:
+
+| Member | Purpose |
+| --- | --- |
+| `type` | The identifier the runner looks for in `source.type` |
+| `name` | Human-readable label shown in run output and lineage |
+| `Config` | Strict pydantic model of the connector's own settings |
+| `read(schema)` | Returns the batch as a DataFrame |
+| `describe()` | Non-secret details (host, table, URL, path) for output and lineage |
+
+The runner reports which connector it used, both on screen and in the lineage record:
+
+```text
+[OK]      sas_clinical_visits.yaml     source: sas (SAS dataset)
+...
+[SUCCESS] clinical_visits  run=70f89f31  rows=240
+   source          sas            path=samples/clinical_visits.xpt
+```
+
+```json
+"source": {"type": "sas", "connector": "SAS dataset", "path": "samples/clinical_visits.xpt"}
+```
+
+### Adding a source type
+
+Create one file in `sources/`. It is discovered automatically; the runner and `config_model.py` do not change.
+
+```python
+# sources/snowflake.py  (illustrative example, not included in the repo)
+from typing import Literal
+import pandas as pd
+from .base import Connector, EnvName, Strict, register, require, secret
+
+class SnowflakeConfig(Strict):
+    type: Literal["snowflake"]
+    account: str
+    user: str
+    password_env: EnvName
+    query: str
+
+@register
+class SnowflakeConnector(Connector):
+    type = "snowflake"
+    name = "Snowflake"
+    Config = SnowflakeConfig
+
+    def read(self, schema: dict) -> pd.DataFrame:
+        sf = require("snowflake.connector", "snowflake-connector-python")
+        c = self.config
+        with sf.connect(account=c.account, user=c.user, password=secret(c.password_env)) as conn:
+            return pd.read_sql(c.query, conn)
+
+    def describe(self) -> dict:
+        return {"account": self.config.account}
+```
+
+Connectors shipped as separate pip packages can register through the `metadata_pipeline.sources` entry-point group instead.
 
 ## End-to-end walkthrough
 
@@ -119,7 +187,8 @@ Adding a source type means writing a reader in `sources/`, registering it in `so
 In `configs/customer_orders.yaml`, set `bad_rows: 6` and run again. The mock source blanks three order IDs and makes three amounts negative:
 
 ```text
-[QUALITY_FAILED] customer_orders  run=dde9d076  rows=500
+[QUALITY_FAILED] customer_orders  run=e17393a1  rows=500
+   source          mock           rows=500, seed=42
    row_count       (table)        PASS
    type_cast       (all)          PASS
    not_null        order_id       FAIL (3 rows)
@@ -187,7 +256,7 @@ The expired file is deleted and listed under `retention_removed`.
 Change `rule: not_null` to `rule: notnull` and `decimal(10,2)` to `decimal(10)` in `products.yaml`:
 
 ```text
-[OK]      customer_orders.yaml
+[OK]      customer_orders.yaml         source: mock (Mock generator)
 [INVALID] products.yaml
    schema: unsupported types {'price': 'decimal(10)'}; use string, int, float, timestamp or decimal(p,s)
    quality.0.rule: Input should be 'not_null', 'unique', 'range', 'regex' or 'allowed_values'

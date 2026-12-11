@@ -124,7 +124,7 @@ SQLSERVER = {"type": "sqlserver", "host": "db.test", "database": "ERP", "usernam
 
 def test_sqlserver_url_is_encrypted_and_hides_password(monkeypatch):
     monkeypatch.setenv("ERP_PW", "p@ss")
-    url = databases.sqlserver_url(SQLSERVER)
+    url = databases.SqlServerConnector.from_source(SQLSERVER).url()
     assert url.drivername == "mssql+pyodbc" and url.port == 1433
     assert url.query["Encrypt"] == "yes" and url.query["TrustServerCertificate"] == "no"
     assert "p@ss" not in str(url)  # SQLAlchemy masks the password when printed
@@ -266,14 +266,9 @@ def test_every_example_config_is_valid():
         load_config(path)
 
 
-def test_every_source_type_has_a_model_and_a_reader():
-    from typing import get_args
-    import config_model
-    from sources import READERS
-    union = get_args(config_model.Source)[0]
-    model_types = {get_args(m.model_fields["type"].annotation)[0] for m in get_args(union)}
-    assert model_types == set(READERS) == set(config_model.SOURCE_TYPES)
-    assert len(model_types) == 7
+def test_seven_connectors_are_discovered():
+    from sources import REGISTRY
+    assert set(REGISTRY) == {"mock", "api", "oauth", "sas", "sqlserver", "jdbc", "sftp"}
 
 
 # ---------------------------------------------------------------- end to end
@@ -284,7 +279,7 @@ def test_sas_dataset_runs_end_to_end(workdir, write_config):
     assert main(["configs"]) == 0
     entry = json.loads((workdir / "lineage" / "lineage_log.jsonl").read_text())
     assert entry["status"] == "SUCCESS" and entry["rows"] == 240
-    assert entry["source"] == {"type": "sas", "path": str(SAS_SAMPLE)}
+    assert entry["source"] == {"type": "sas", "connector": "SAS dataset", "path": str(SAS_SAMPLE)}
 
 
 def test_missing_secret_is_logged_without_leaking_anything(workdir, write_config, monkeypatch):
@@ -294,7 +289,8 @@ def test_missing_secret_is_logged_without_leaking_anything(workdir, write_config
     entry = json.loads((workdir / "lineage" / "lineage_log.jsonl").read_text())
     assert entry["status"] == "INGEST_FAILED"
     assert entry["error"] == "SourceError: environment variable ERP_PW is not set"
-    assert entry["source"] == {"type": "sqlserver", "host": "db.test", "database": "ERP", "table": "invoices"}
+    assert entry["source"] == {"type": "sqlserver", "connector": "SQL Server via ODBC",
+                               "host": "db.test", "database": "ERP", "table": "invoices"}
 
 
 def test_lineage_never_contains_secret_values(workdir, write_config, monkeypatch, tmp_path):
