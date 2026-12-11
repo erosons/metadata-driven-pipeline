@@ -2,6 +2,8 @@
 
 One generic runner. One YAML file per dataset. Schema, data quality, governance, lineage and retention are all declared in config instead of hard-coded.
 
+![High-level design](docs/hld.png)
+
 Companion code for the article *Metadata-Driven Data Pipelines: A Portable, YAML-Powered Pattern*.
 
 ## What the runner does
