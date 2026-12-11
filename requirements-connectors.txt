@@ -1,0 +1,7 @@
+# Optional drivers - install only what your sources need.
+# REST api / oauth and SAS need nothing beyond requirements.txt.
+sqlalchemy>=2.0      # sqlserver
+pyodbc>=5.0          # sqlserver (plus Microsoft ODBC Driver 18 for SQL Server on the host)
+paramiko>=3.4        # sftp
+jaydebeapi>=1.2      # jdbc (plus a Java runtime and the database's JDBC driver jar)
+JPype1>=1.5          # jdbc

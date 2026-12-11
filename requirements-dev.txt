@@ -1,1 +1,2 @@
 pytest>=8
+sqlalchemy>=2.0   # SQL connector tests run against SQLite

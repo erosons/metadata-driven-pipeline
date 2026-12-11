@@ -20,10 +20,14 @@ jobs:
         run: pip install -r requirements.txt -r requirements-dev.txt
 
       - name: Validate every dataset config
-        run: python runner.py --validate configs/
+        run: |
+          python runner.py --validate configs/
+          python runner.py --validate examples/configs/
 
       - name: Run tests
         run: pytest -q
 
       - name: Smoke-run the pipeline
-        run: python runner.py configs/
+        run: |
+          python runner.py configs/
+          python runner.py examples/configs/sas_clinical_visits.yaml

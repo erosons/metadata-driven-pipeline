@@ -1,0 +1,29 @@
+# Daily CSV drops on a partner's SFTP server, key-based auth.
+# Needs: pip install paramiko. The host must already be in known_hosts.
+# export BANK_SFTP_KEY_PASSPHRASE=...   (only if the key has a passphrase)
+dataset: bank_statements
+owner: treasury-team
+
+source:
+  type: sftp
+  host: sftp.bank.example.com
+  username: gopherwood_ingest
+  private_key_path: ~/.ssh/bank_sftp_ed25519
+  private_key_passphrase_env: BANK_SFTP_KEY_PASSPHRASE
+  remote_path: /outbound/statements_*.csv
+  format: csv
+
+schema:
+  statement_id: string
+  account: string
+  posted_at: timestamp
+  amount: decimal(14,2)
+
+quality:
+  - {column: statement_id, rule: unique}
+  - {column: account, rule: regex, pattern: "^[0-9]{4,17}$"}
+
+governance:
+  classification: Restricted
+  domain: treasury
+  contains_pii: true

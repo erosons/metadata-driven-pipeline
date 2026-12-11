@@ -1,0 +1,31 @@
+# SQL Server over ODBC. Needs: pip install sqlalchemy pyodbc, plus Microsoft ODBC Driver 18.
+# export ERP_DB_PASSWORD=...
+dataset: erp_invoices
+owner: finance-data-team
+
+source:
+  type: sqlserver
+  host: erp-sql.internal.example.com
+  database: ERP
+  username: svc_pipeline
+  password_env: ERP_DB_PASSWORD
+  query: >
+    SELECT invoice_id, customer_id, amount, issued_at
+    FROM dbo.invoices
+    WHERE issued_at >= DATEADD(day, -7, SYSUTCDATETIME())
+  # or instead of query:  table: dbo.invoices
+  # Windows auth instead of username/password:  trusted_connection: true
+
+schema:
+  invoice_id: string
+  customer_id: string
+  amount: decimal(14,2)
+  issued_at: timestamp
+
+quality:
+  - {column: invoice_id, rule: unique}
+  - {column: amount, rule: range, min: 0}
+
+governance:
+  classification: Confidential
+  domain: finance

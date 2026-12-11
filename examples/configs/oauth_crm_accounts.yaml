@@ -1,0 +1,30 @@
+# REST API behind OAuth 2.0 client credentials.
+# export CRM_CLIENT_ID=...  CRM_CLIENT_SECRET=...
+dataset: crm_accounts
+owner: sales-ops
+
+source:
+  type: oauth
+  token_url: https://login.crm.example.com/oauth2/token
+  client_id_env: CRM_CLIENT_ID
+  client_secret_env: CRM_CLIENT_SECRET
+  scope: accounts.read
+  url: https://api.crm.example.com/v1/accounts
+  record_path: records
+  pagination:
+    next_url_field: nextRecordsUrl
+
+schema:
+  account_id: string
+  name: string
+  industry: string
+  last_modified: timestamp
+
+quality:
+  - {column: account_id, rule: not_null}
+  - {column: account_id, rule: unique}
+
+governance:
+  classification: Confidential
+  domain: sales
+  contains_pii: true

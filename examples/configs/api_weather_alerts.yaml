@@ -1,0 +1,24 @@
+# Public REST API with a required User-Agent header and no credentials.
+dataset: weather_alerts
+owner: operations-team
+
+source:
+  type: api
+  url: https://api.weather.gov/alerts/active
+  params: {area: TX}
+  headers: {User-Agent: "metadata-driven-pipeline (you@example.com)"}
+  record_path: features
+
+schema:
+  id: string
+  properties.event: string
+  properties.severity: string
+  properties.effective: timestamp
+
+quality:
+  - {column: id, rule: not_null}
+  - {column: id, rule: unique}
+
+governance:
+  classification: Public
+  domain: operations

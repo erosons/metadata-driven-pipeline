@@ -1,0 +1,28 @@
+# Runs locally with no credentials: reads the sample SAS transport file in samples/.
+dataset: clinical_visits
+owner: clinical-data-team
+
+source:
+  type: sas
+  path: samples/clinical_visits.xpt     # .sas7bdat works too; globs like data/*.sas7bdat are allowed
+
+schema:
+  VISITID: string
+  SUBJID: string
+  SITE: string
+  VISITDT: timestamp
+  SYSBP: int
+
+quality:
+  - {column: VISITID, rule: not_null}
+  - {column: VISITID, rule: unique}
+  - {column: SITE, rule: allowed_values, values: [HOU, DAL, AUS]}
+  - {column: SYSBP, rule: range, min: 60, max: 250}
+
+governance:
+  classification: Restricted
+  domain: clinical
+  contains_pii: false
+
+retention:
+  raw: 30d

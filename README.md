@@ -13,16 +13,17 @@ Companion code for the article *Metadata-Driven Data Pipelines: A Portable, YAML
 | Capability | Where |
 | --- | --- |
 | Strict config validation (unknown keys, bad types, broken rules, rules on missing columns) | `config_model.py`, `python runner.py --validate configs/` |
-| Ingestion from a REST API or a seeded mock generator | `runner.py` → `ingest` |
+| Seven source connectors: mock, REST `api`, `oauth` (client credentials), `sas`, `sqlserver`, `jdbc`, `sftp` | `sources/` |
+| Credentials only from environment variables; plaintext secrets in a config are rejected | `config_model.py`, `sources/base.py` |
 | Raw → clean → curated zones (Parquet) | `runner.py` → `write` |
 | Schema enforcement and type casting; uncastable values and missing columns are reported, never silently nulled | `runner.py` → `enforce_schema` |
 | Quality gate: built-in `row_count`, `column_present`, `type_cast` checks plus configured `not_null`, `unique`, `range`, `regex`, `allowed_values` rules | `runner.py` → `run_quality_checks` |
 | Curated written only when every check passes | `runner.py` → `run` |
-| Lineage record per run, including failures (`SUCCESS`, `QUALITY_FAILED`, `INGEST_FAILED`) | `lineage/lineage_log.jsonl` |
+| Lineage record per run with a non-secret description of the source, including failures (`SUCCESS`, `QUALITY_FAILED`, `INGEST_FAILED`) | `lineage/lineage_log.jsonl` |
 | Retention per zone; the newest file in a zone is never deleted | `runner.py` → `apply_retention` |
-| Tests (29) and CI: validate configs, run tests, smoke-run the pipeline | `tests/`, `.github/workflows/ci.yml` |
+| Tests (55) and CI: validate configs, run tests, smoke-run the pipeline | `tests/`, `.github/workflows/ci.yml` |
 
-**Planned, not in this repo yet:** a Spark/Databricks runner (Delta Lake, Lakeflow Declarative Pipelines expectations, Unity Catalog tags and lineage, Asset Bundles deployment), and file/database sources.
+**Planned, not in this repo yet:** a Spark/Databricks runner (Delta Lake, Lakeflow Declarative Pipelines expectations, Unity Catalog tags and lineage, Asset Bundles deployment).
 
 ## Project layout
 
@@ -33,10 +34,18 @@ metadata-driven-pipeline/
 │   └── customer_orders.yaml   # one file per dataset
 ├── config_model.py            # strict pydantic model of a config
 ├── runner.py                  # the generic runner
+├── sources/                   # one module per connector family
+│   ├── mock.py                #   mock
+│   ├── rest.py                #   api, oauth
+│   ├── files.py               #   sas, sftp
+│   └── databases.py           #   sqlserver, jdbc
+├── examples/configs/          # one example config per source type
+├── samples/clinical_visits.xpt  # SAS sample used by the sas example
 ├── tests/                     # pytest suite
 ├── docs/hld.png               # high-level design
 ├── .github/workflows/ci.yml   # validate + test + smoke run
 ├── requirements.txt
+├── requirements-connectors.txt  # optional drivers (pyodbc, paramiko, jaydebeapi)
 └── requirements-dev.txt
 ```
 
@@ -74,6 +83,34 @@ Expected output (run IDs differ):
 ```
 
 Exit codes: `0` all datasets succeeded, `1` a config is invalid (nothing runs), `2` at least one dataset failed quality or ingestion.
+
+## Supported sources
+
+| `type` | Reads from | Auth (always via env vars) | Extra install | Example |
+| --- | --- | --- | --- | --- |
+| `mock` | Seeded generator | none | none | `configs/customer_orders.yaml` |
+| `api` | REST/JSON, optional pagination | none, `api_key_env`, or `bearer_token_env` | none | `examples/configs/api_weather_alerts.yaml`, `api_keyed_orders.yaml` |
+| `oauth` | REST/JSON behind OAuth 2.0 client credentials | `client_id_env`, `client_secret_env` | none | `examples/configs/oauth_crm_accounts.yaml` |
+| `sas` | `.sas7bdat` or `.xpt` files (path or glob) | none | none | `examples/configs/sas_clinical_visits.yaml` |
+| `sqlserver` | SQL Server table or query via ODBC | `username` + `password_env`, or `trusted_connection` | `sqlalchemy pyodbc` + ODBC Driver 18 | `examples/configs/sqlserver_invoices.yaml` |
+| `jdbc` | Any JDBC database (Oracle, Db2, Teradata, ...) | `username` + `password_env` | `jaydebeapi JPype1` + Java + driver jar | `examples/configs/jdbc_oracle_shipments.yaml` |
+| `sftp` | CSV, Parquet, JSON or SAS files on SFTP (glob) | `password_env` or `private_key_path` | `paramiko` | `examples/configs/sftp_bank_statements.yaml` |
+
+Try a real connector with no setup:
+
+```bash
+python runner.py examples/configs/sas_clinical_visits.yaml
+```
+
+Security defaults:
+
+- A config holds only the *name* of an environment variable (`password_env: ERP_DB_PASSWORD`). Writing `password:` in a config fails validation.
+- SQL Server connections are encrypted and verify the server certificate unless you opt out.
+- SFTP refuses hosts that are not in `known_hosts` unless `strict_host_key_checking: false`.
+- `table:` names are checked against a strict pattern; use `query:` for anything more complex.
+- The lineage log records where data came from (host, database, table, URL, path), never credentials.
+
+Adding a source type means writing a reader in `sources/`, registering it in `sources/__init__.py`, and adding its config model in `config_model.py`. The runner does not change.
 
 ## End-to-end walkthrough
 
@@ -179,7 +216,7 @@ quality:
   - {column: email, rule: regex, pattern: "^[^@\\s]+@[^@\\s]+\\.[a-z]+$"}
 ```
 
-Use `record_path` in the source block if the records sit under a key in the JSON response. If the API is down, the run is logged as `INGEST_FAILED` and the other datasets still run.
+Use `record_path` in the source block if the records sit under a key in the JSON response. If the API is down, the run is logged as `INGEST_FAILED` and the other datasets still run. See *Supported sources* above for API keys, OAuth, pagination and the database and file connectors.
 
 ## Tests
 
@@ -188,13 +225,15 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
+Connector tests use small fakes for the network services and SQLite for the SQL path, so they need no servers, drivers or credentials.
+
 ## Config reference
 
 | Key | Purpose |
 | --- | --- |
 | `dataset` | Lowercase name used for folders and lineage (required) |
 | `owner` | Optional owning team |
-| `source` | `type: mock` (`rows`, `seed`, `bad_rows`, `generators`) or `type: api` (`url`, optional `record_path`) (required) |
+| `source` | One of the seven source types above; see `examples/configs/` for every option (required) |
 | `schema` | Column → type: `string`, `int`, `float`, `decimal(p,s)`, `timestamp` (required) |
 | `quality` | Rules: `not_null`, `unique`, `range` (`min`/`max`), `regex` (`pattern`), `allowed_values` (`values`) |
 | `storage` | `format: parquet`, `zones` (defaults to raw, clean, curated) |

@@ -1,0 +1,28 @@
+# REST API with an API key and page-by-page results.
+# export ORDERS_API_KEY=...   (never put the key in this file)
+dataset: partner_orders
+owner: finance-data-team
+
+source:
+  type: api
+  url: https://api.partner.example.com/v2/orders
+  params: {updated_since: "2026-01-01", page_size: 500}
+  api_key_env: ORDERS_API_KEY
+  api_key_header: X-API-Key
+  record_path: data
+  pagination:
+    next_url_field: links.next
+    max_pages: 200
+
+schema:
+  order_id: string
+  amount: decimal(12,2)
+  created_at: timestamp
+
+quality:
+  - {column: order_id, rule: unique}
+  - {column: amount, rule: range, min: 0}
+
+governance:
+  classification: Confidential
+  domain: finance

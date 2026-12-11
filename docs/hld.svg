@@ -31,15 +31,27 @@
 <text x="1206" y="234" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#1d2433" text-anchor="start">governance · retention</text>
 <rect x="40" y="320" width="250" height="330" rx="14" fill="#f4f6f9" stroke="#c9d3e0" stroke-width="1.5"/>
 <text x="64" y="354" font-family="Inter, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#1f3a5f" text-anchor="start">SOURCES</text>
-<rect x="60" y="374" width="210" height="70" rx="10" fill="#ffffff" stroke="#c9d3e0" stroke-width="1.5"/>
-<text x="78" y="404" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="600" fill="#1d2433" text-anchor="start">REST API</text>
-<text x="78" y="426" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#5b6475" text-anchor="start">type: api</text>
-<rect x="60" y="462" width="210" height="70" rx="10" fill="#ffffff" stroke="#c9d3e0" stroke-width="1.5"/>
-<text x="78" y="492" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="600" fill="#1d2433" text-anchor="start">Mock generator</text>
-<text x="78" y="514" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#5b6475" text-anchor="start">type: mock</text>
-<rect x="60" y="550" width="210" height="70" rx="10" fill="#ffffff" stroke="#c9d3e0" stroke-width="1.5" stroke-dasharray="6 5"/>
-<text x="78" y="580" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="600" fill="#5b6475" text-anchor="start">Files / DBs</text>
-<text x="78" y="602" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#5b6475" text-anchor="start">planned</text>
+<rect x="58" y="368" width="214" height="33" rx="8" fill="#ffffff" stroke="#c9d3e0" stroke-width="1.5"/>
+<text x="72" y="390" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="600" fill="#1d2433" text-anchor="start">REST API</text>
+<text x="258" y="390" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="500" fill="#5b6475" text-anchor="end">api</text>
+<rect x="58" y="407" width="214" height="33" rx="8" fill="#ffffff" stroke="#c9d3e0" stroke-width="1.5"/>
+<text x="72" y="429" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="600" fill="#1d2433" text-anchor="start">OAuth 2.0</text>
+<text x="258" y="429" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="500" fill="#5b6475" text-anchor="end">oauth</text>
+<rect x="58" y="446" width="214" height="33" rx="8" fill="#ffffff" stroke="#c9d3e0" stroke-width="1.5"/>
+<text x="72" y="468" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="600" fill="#1d2433" text-anchor="start">SAS files</text>
+<text x="258" y="468" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="500" fill="#5b6475" text-anchor="end">sas</text>
+<rect x="58" y="485" width="214" height="33" rx="8" fill="#ffffff" stroke="#c9d3e0" stroke-width="1.5"/>
+<text x="72" y="507" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="600" fill="#1d2433" text-anchor="start">SQL Server</text>
+<text x="258" y="507" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="500" fill="#5b6475" text-anchor="end">sqlserver</text>
+<rect x="58" y="524" width="214" height="33" rx="8" fill="#ffffff" stroke="#c9d3e0" stroke-width="1.5"/>
+<text x="72" y="546" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="600" fill="#1d2433" text-anchor="start">JDBC</text>
+<text x="258" y="546" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="500" fill="#5b6475" text-anchor="end">jdbc</text>
+<rect x="58" y="563" width="214" height="33" rx="8" fill="#ffffff" stroke="#c9d3e0" stroke-width="1.5"/>
+<text x="72" y="585" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="600" fill="#1d2433" text-anchor="start">SFTP</text>
+<text x="258" y="585" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="500" fill="#5b6475" text-anchor="end">sftp</text>
+<rect x="58" y="602" width="214" height="33" rx="8" fill="#ffffff" stroke="#c9d3e0" stroke-width="1.5"/>
+<text x="72" y="624" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="600" fill="#1d2433" text-anchor="start">Mock</text>
+<text x="258" y="624" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="500" fill="#5b6475" text-anchor="end">mock</text>
 <rect x="350" y="320" width="640" height="330" rx="14" fill="#ffffff" stroke="#1f3a5f" stroke-width="2.2"/>
 <text x="374" y="354" font-family="Inter, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#1f3a5f" text-anchor="start">GENERIC RUNNER  ·  runner.py</text>
 <rect x="374" y="372" width="592" height="44" rx="8" fill="#e6f4f2" stroke="#e6f4f2" stroke-width="1.5"/>
@@ -51,7 +63,7 @@
 <circle cx="398" cy="448" r="13" fill="#0f766e"/>
 <text x="398" y="453" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
 <text x="424" y="454" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="600" fill="#1d2433" text-anchor="start">Ingest</text>
-<text x="590" y="454" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#5b6475" text-anchor="start">API or mock, per source block</text>
+<text x="590" y="454" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#5b6475" text-anchor="start">7 connectors, secrets from env vars</text>
 <rect x="374" y="480" width="592" height="44" rx="8" fill="#e6f4f2" stroke="#e6f4f2" stroke-width="1.5"/>
 <circle cx="398" cy="502" r="13" fill="#0f766e"/>
 <text x="398" y="507" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>

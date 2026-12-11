@@ -1,0 +1,28 @@
+# Any database with a JDBC driver - Oracle shown here.
+# Needs: pip install jaydebeapi JPype1, a Java runtime, and the driver jar.
+# export WMS_DB_PASSWORD=...
+dataset: wms_shipments
+owner: supply-chain-data
+
+source:
+  type: jdbc
+  url: jdbc:oracle:thin:@//wms-db.internal.example.com:1521/WMSPRD
+  driver_class: oracle.jdbc.OracleDriver
+  jar_paths: [drivers/ojdbc11.jar]
+  username: svc_pipeline
+  password_env: WMS_DB_PASSWORD
+  table: WMS.SHIPMENTS
+
+schema:
+  SHIPMENT_ID: string
+  WAREHOUSE: string
+  SHIPPED_AT: timestamp
+  WEIGHT_KG: float
+
+quality:
+  - {column: SHIPMENT_ID, rule: unique}
+  - {column: WEIGHT_KG, rule: range, min: 0}
+
+governance:
+  classification: Internal
+  domain: supply_chain
