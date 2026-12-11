@@ -1,0 +1,38 @@
+dataset: customer_orders
+owner: finance-data-team
+
+source:
+  type: mock
+  rows: 500
+  seed: 42
+  bad_rows: 0
+  generators:
+    order_id:    {kind: sequence, prefix: "O"}
+    customer_id: {kind: sequence, prefix: "C", modulo: 120}
+    amount:      {kind: uniform, min: 5, max: 500}
+    status:      {kind: choice, values: [placed, shipped, delivered]}
+    order_ts:    {kind: recent_timestamp, days: 30}
+
+schema:
+  order_id: string
+  customer_id: string
+  amount: decimal(12,2)
+  status: string
+  order_ts: timestamp
+
+quality:
+  - {column: order_id, rule: not_null}
+  - {column: order_id, rule: unique}
+  - {column: amount, rule: range, min: 0}
+  - {column: customer_id, rule: regex, pattern: "^C[0-9]{6}$"}
+  - {column: status, rule: allowed_values, values: [placed, shipped, delivered]}
+
+governance:
+  classification: Confidential
+  domain: finance
+  contains_pii: false
+
+retention:
+  raw: 7d
+  clean: 90d
+  curated: 365d

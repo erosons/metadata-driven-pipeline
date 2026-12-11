@@ -1,0 +1,9 @@
+# Baseline settings every dataset inherits (a dataset file can override any of them)
+storage:
+  format: parquet
+  zones: [raw, clean, curated]
+
+retention:
+  raw: 7d
+  clean: 90d
+  curated: 365d

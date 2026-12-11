@@ -1,0 +1,4 @@
+pandas>=2.0
+pyarrow>=14
+pyyaml>=6
+requests>=2.31
