@@ -1,0 +1,23 @@
+# A throwaway SQL Server 2022 for trying the sqlserver connector locally.
+#
+#   export MSSQL_SA_PASSWORD="$(openssl rand -hex 24)Aa1!"
+#   docker compose -f simulators/docker-compose.yml up -d
+#   python simulators/seed_sqlserver.py
+#
+# Stop and delete it with: docker compose -f simulators/docker-compose.yml down
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: pipeline-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?set MSSQL_SA_PASSWORD first}"
+      MSSQL_PID: Developer
+    ports:
+      - "1433:1433"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s

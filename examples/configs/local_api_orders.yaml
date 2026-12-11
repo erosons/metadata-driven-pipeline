@@ -1,0 +1,37 @@
+# Pairs with the local simulator:  python simulators/mock_api.py
+# export LOCAL_API_KEY=demo-key-123
+dataset: local_api_orders
+owner: finance-data-team
+
+source:
+  type: api
+  url: http://127.0.0.1:8765/v2/orders
+  params: {page: 1, page_size: 100}
+  api_key_env: LOCAL_API_KEY
+  api_key_header: X-API-Key
+  record_path: data
+  pagination:
+    next_url_field: links.next
+    max_pages: 50
+
+schema:
+  order_id: string
+  customer.id: string
+  customer.region: string
+  amount: decimal(12,2)
+  status: string
+  created_at: timestamp
+
+quality:
+  - {column: order_id, rule: not_null}
+  - {column: order_id, rule: unique}
+  - {column: amount, rule: range, min: 0}
+  - {column: customer.region, rule: allowed_values, values: [NA, EU, APAC]}
+  - {column: status, rule: allowed_values, values: [placed, shipped, delivered]}
+
+governance:
+  classification: Confidential
+  domain: finance
+
+retention:
+  raw: 7d

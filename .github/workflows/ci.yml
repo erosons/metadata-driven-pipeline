@@ -31,3 +31,55 @@ jobs:
         run: |
           python runner.py configs/
           python runner.py examples/configs/sas_clinical_visits.yaml
+
+  sqlserver-integration:
+    # Runs the sqlserver connector against a real SQL Server 2022 container.
+    runs-on: ubuntu-latest
+    env:
+      SQLSERVER_INTEGRATION: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start disposable SQL Server
+        shell: bash
+        run: |
+          set -euo pipefail
+          MSSQL_SA_PASSWORD="Aa1!$(openssl rand -hex 24)"
+          echo "::add-mask::$MSSQL_SA_PASSWORD"
+          export MSSQL_SA_PASSWORD
+          echo "MSSQL_SA_PASSWORD=$MSSQL_SA_PASSWORD" >> "$GITHUB_ENV"
+          docker compose -f simulators/docker-compose.yml up -d --wait --wait-timeout 180
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Microsoft ODBC Driver 18 (if the runner lacks it)
+        run: |
+          odbcinst -q -d || true
+          if ! odbcinst -q -d -n "ODBC Driver 18 for SQL Server" > /dev/null 2>&1; then
+            curl -sSL https://packages.microsoft.com/keys/microsoft.asc | sudo gpg --batch --yes --dearmor -o /usr/share/keyrings/microsoft-prod.gpg
+            curl -sSL "https://packages.microsoft.com/config/ubuntu/$(lsb_release -rs)/prod.list" | sudo tee /etc/apt/sources.list.d/mssql-release.list
+            sudo apt-get update
+            sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18 unixodbc-dev
+          fi
+          odbcinst -q -d
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt -r requirements-dev.txt pyodbc
+
+      - name: Seed the demo database
+        run: python simulators/seed_sqlserver.py
+
+      - name: Integration tests
+        run: pytest -v tests/test_sqlserver_integration.py
+
+      - name: Run the README example
+        run: |
+          python simulators/seed_sqlserver.py
+          python runner.py examples/configs/local_sqlserver_invoices.yaml
+
+      - name: Remove disposable SQL Server
+        if: always()
+        run: docker compose -f simulators/docker-compose.yml down -v

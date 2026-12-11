@@ -260,10 +260,10 @@ def test_unsafe_or_ambiguous_source_configs_are_rejected(write_config, source, m
 
 
 def test_every_example_config_is_valid():
+    from sources import REGISTRY
     paths = sorted((REPO / "examples" / "configs").glob("*.yaml"))
-    assert len(paths) == 7
-    for path in paths:
-        load_config(path)
+    covered = {load_config(path)["source"]["type"] for path in paths}
+    assert covered >= set(REGISTRY) - {"mock"}   # every real connector has an example
 
 
 def test_seven_connectors_are_discovered():

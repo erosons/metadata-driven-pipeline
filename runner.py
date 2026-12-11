@@ -203,13 +203,14 @@ def run(config_path: Path) -> dict:
     log_lineage(entry)
 
     print(f"[{status}] {name}  run={run_id}  rows={rows}")
-    print(f"   {'source':<15} {connector.type:<14} {connector.summary()}")
+    width = max([14] + [len(c["column"]) + 1 for c in checks])  # fits long column names
+    print(f"   {'source':<15} {connector.type:<{width}} {connector.summary()}")
     if error:
         print(f"   error: {error}")
     for c in checks:
         mark = "PASS" if c["passed"] else ("FAIL (no rows)" if c["rule"] == "row_count"
                                            else f"FAIL ({c['failed_rows']} rows)")
-        print(f"   {c['rule']:<15} {c['column']:<14} {mark}")
+        print(f"   {c['rule']:<15} {c['column']:<{width}} {mark}")
     print("   wrote:", ", ".join(outputs) or "nothing")
     if removed:
         print("   retention removed:", len(removed), "file(s)")
