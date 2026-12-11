@@ -8,7 +8,7 @@
 </defs>
 <rect width="1600" height="994" fill="#ffffff"/>
 <text x="40" y="52" font-family="Inter, DejaVu Sans, sans-serif" font-size="30" font-weight="700" fill="#1f3a5f" text-anchor="start">Metadata-Driven Pipeline — High-Level Design</text>
-<text x="40" y="84" font-family="Inter, DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#5b6475" text-anchor="start">One generic runner reads one YAML file per dataset. No dataset-specific code.</text>
+<text x="40" y="84" font-family="Inter, DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#5b6475" text-anchor="start">One generic runner reads one YAML file per dataset. Solid boxes are implemented in the repo; dashed boxes are planned.</text>
 <rect x="40" y="110" width="1520" height="150" rx="14" fill="#eaf1fb" stroke="#9db4d6" stroke-width="1.5"/>
 <text x="64" y="146" font-family="Inter, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#1f3a5f" text-anchor="start">METADATA LAYER</text>
 <text x="64" y="170" font-family="Inter, DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#5b6475" text-anchor="start">configs/  ·  config as code, reviewed in pull requests</text>
@@ -39,14 +39,14 @@
 <text x="78" y="514" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#5b6475" text-anchor="start">type: mock</text>
 <rect x="60" y="550" width="210" height="70" rx="10" fill="#ffffff" stroke="#c9d3e0" stroke-width="1.5" stroke-dasharray="6 5"/>
 <text x="78" y="580" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="600" fill="#5b6475" text-anchor="start">Files / DBs</text>
-<text x="78" y="602" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#5b6475" text-anchor="start">add a source type</text>
+<text x="78" y="602" font-family="Inter, DejaVu Sans, sans-serif" font-size="13" font-weight="400" fill="#5b6475" text-anchor="start">planned</text>
 <rect x="350" y="320" width="640" height="330" rx="14" fill="#ffffff" stroke="#1f3a5f" stroke-width="2.2"/>
 <text x="374" y="354" font-family="Inter, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#1f3a5f" text-anchor="start">GENERIC RUNNER  ·  runner.py</text>
 <rect x="374" y="372" width="592" height="44" rx="8" fill="#e6f4f2" stroke="#e6f4f2" stroke-width="1.5"/>
 <circle cx="398" cy="394" r="13" fill="#0f766e"/>
 <text x="398" y="399" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
-<text x="424" y="400" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="600" fill="#1d2433" text-anchor="start">Load config</text>
-<text x="590" y="400" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#5b6475" text-anchor="start">merge _defaults.yaml, validate keys</text>
+<text x="424" y="400" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="600" fill="#1d2433" text-anchor="start">Validate config</text>
+<text x="590" y="400" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#5b6475" text-anchor="start">strict pydantic model, merge _defaults</text>
 <rect x="374" y="426" width="592" height="44" rx="8" fill="#e6f4f2" stroke="#e6f4f2" stroke-width="1.5"/>
 <circle cx="398" cy="448" r="13" fill="#0f766e"/>
 <text x="398" y="453" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
@@ -56,12 +56,12 @@
 <circle cx="398" cy="502" r="13" fill="#0f766e"/>
 <text x="398" y="507" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
 <text x="424" y="508" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="600" fill="#1d2433" text-anchor="start">Enforce schema</text>
-<text x="590" y="508" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#5b6475" text-anchor="start">cast types, coerce bad values</text>
+<text x="590" y="508" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#5b6475" text-anchor="start">cast types, report uncastable values</text>
 <rect x="374" y="534" width="592" height="44" rx="8" fill="#fdf3e3" stroke="#fdf3e3" stroke-width="1.5"/>
 <circle cx="398" cy="556" r="13" fill="#b45309"/>
 <text x="398" y="561" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">4</text>
 <text x="424" y="562" font-family="Inter, DejaVu Sans, sans-serif" font-size="16" font-weight="600" fill="#1d2433" text-anchor="start">Quality gate</text>
-<text x="590" y="562" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#5b6475" text-anchor="start">not_null · unique · range · regex · allowed</text>
+<text x="590" y="562" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#5b6475" text-anchor="start">row count · type cast · configured rules</text>
 <rect x="374" y="588" width="592" height="44" rx="8" fill="#e6f4f2" stroke="#e6f4f2" stroke-width="1.5"/>
 <circle cx="398" cy="610" r="13" fill="#0f766e"/>
 <text x="398" y="615" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">5</text>
@@ -71,7 +71,7 @@
 <text x="706" y="294" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="500" fill="#5b6475" text-anchor="middle">reads</text>
 <line x1="290" y1="480" x2="370" y2="448" stroke="#1f3a5f" stroke-width="2.2" marker-end="url(#ah-1f3a5f)"/>
 <rect x="1050" y="320" width="510" height="330" rx="14" fill="#f4f6f9" stroke="#c9d3e0" stroke-width="1.5"/>
-<text x="1074" y="354" font-family="Inter, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#1f3a5f" text-anchor="start">STORAGE ZONES  ·  Parquet / Delta</text>
+<text x="1074" y="354" font-family="Inter, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#1f3a5f" text-anchor="start">STORAGE ZONES  ·  Parquet</text>
 <rect x="1074" y="376" width="462" height="66" rx="10" fill="#ffffff" stroke="#c9d3e0" stroke-width="1.8"/>
 <text x="1094" y="406" font-family="Inter, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#1d2433" text-anchor="start">RAW</text>
 <text x="1094" y="428" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#5b6475" text-anchor="start">untouched payload, kept for debugging</text>
@@ -92,22 +92,22 @@
 <text x="374" y="744" font-family="Inter, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#1f3a5f" text-anchor="start">LINEAGE &amp; OBSERVABILITY</text>
 <text x="374" y="772" font-family="Inter, DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#1d2433" text-anchor="start">lineage/lineage_log.jsonl  ·  one record per run</text>
 <text x="374" y="798" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#5b6475" text-anchor="start">run_id · rows · status · outputs · quality results</text>
-<text x="374" y="822" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#5b6475" text-anchor="start">governance tags · retention_removed</text>
+<text x="374" y="822" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#5b6475" text-anchor="start">SUCCESS · QUALITY_FAILED · INGEST_FAILED</text>
 <line x1="670" y1="650" x2="670" y2="706" stroke="#1f3a5f" stroke-width="2.2" marker-end="url(#ah-1f3a5f)"/>
 <text x="718" y="684" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="500" fill="#5b6475" text-anchor="middle">every run</text>
 <rect x="1050" y="710" width="510" height="140" rx="14" fill="#ffffff" stroke="#c9d3e0" stroke-width="1.5"/>
 <text x="1074" y="744" font-family="Inter, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#1f3a5f" text-anchor="start">LIFECYCLE MANAGEMENT</text>
 <text x="1074" y="772" font-family="Inter, DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#1d2433" text-anchor="start">Retention per zone from config</text>
 <text x="1074" y="798" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#5b6475" text-anchor="start">e.g. raw 7d · clean 90d · curated 365d</text>
-<text x="1074" y="822" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#5b6475" text-anchor="start">expired files deleted, logged to lineage</text>
+<text x="1074" y="822" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#5b6475" text-anchor="start">newest file always kept; deletions logged</text>
 <line x1="1305" y1="706" x2="1305" y2="654" stroke="#5b6475" stroke-width="2.2" stroke-dasharray="6 5" marker-end="url(#ah-5b6475)"/>
 <text x="1360" y="684" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="500" fill="#5b6475" text-anchor="middle">cleans up</text>
 <rect x="40" y="710" width="250" height="140" rx="14" fill="#ffffff" stroke="#c9d3e0" stroke-width="1.5"/>
 <text x="64" y="744" font-family="Inter, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#1f3a5f" text-anchor="start">CI / CD</text>
-<text x="64" y="772" font-family="Inter, DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#1d2433" text-anchor="start">Config PRs validated</text>
-<text x="64" y="798" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#5b6475" text-anchor="start">schema-check YAML,</text>
-<text x="64" y="822" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#5b6475" text-anchor="start">then deploy</text>
-<rect x="40" y="890" width="1520" height="84" rx="14" fill="#1f3a5f" stroke="#1f3a5f" stroke-width="1.5"/>
-<text x="64" y="924" font-family="Inter, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#ffffff" text-anchor="start">SAME CONFIGS ON DATABRICKS</text>
-<text x="64" y="952" font-family="Inter, DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#dbe6f5" text-anchor="start">Schema → Delta Lake enforcement   ·   Quality → Lakeflow Declarative Pipelines expectations   ·   Governance &amp; lineage → Unity Catalog   ·   Deployment → Asset Bundles</text>
+<text x="64" y="772" font-family="Inter, DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#1d2433" text-anchor="start">GitHub Actions</text>
+<text x="64" y="798" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#5b6475" text-anchor="start">validate configs,</text>
+<text x="64" y="822" font-family="Inter, DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#5b6475" text-anchor="start">pytest, smoke run</text>
+<rect x="40" y="890" width="1520" height="84" rx="14" fill="#f4f6f9" stroke="#1f3a5f" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="64" y="924" font-family="Inter, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#1f3a5f" text-anchor="start">PLANNED EXTENSION  ·  SAME CONFIGS ON DATABRICKS</text>
+<text x="64" y="952" font-family="Inter, DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#5b6475" text-anchor="start">Schema → Delta Lake enforcement   ·   Quality → Lakeflow Declarative Pipelines expectations   ·   Governance &amp; lineage → Unity Catalog   ·   Deployment → Asset Bundles</text>
 </svg>

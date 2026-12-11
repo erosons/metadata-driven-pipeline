@@ -2,10 +2,10 @@ dataset: customer_orders
 owner: finance-data-team
 
 source:
-  type: mock
+  type: mock            # or: api (see the walkthrough)
   rows: 500
   seed: 42
-  bad_rows: 0
+  bad_rows: 0           # set > 0 to inject defects
   generators:
     order_id:    {kind: sequence, prefix: "O"}
     customer_id: {kind: sequence, prefix: "C", modulo: 120}

@@ -1,23 +1,28 @@
 # Metadata-Driven Data Pipeline
 
-One generic runner. One YAML file per dataset. Schema, data quality, governance, lineage and retention are all declared in config instead of hard-coded.
+![CI](https://github.com/erosons/metadata-driven-pipeline/actions/workflows/ci.yml/badge.svg)
+
+One generic runner. One YAML file per dataset. Schema, data quality, governance, lineage and retention are declared in config instead of hard-coded.
 
 ![High-level design](docs/hld.png)
 
 Companion code for the article *Metadata-Driven Data Pipelines: A Portable, YAML-Powered Pattern*.
 
-## What the runner does
+## What is implemented
 
-For every config in `configs/`, `runner.py`:
+| Capability | Where |
+| --- | --- |
+| Strict config validation (unknown keys, bad types, broken rules, rules on missing columns) | `config_model.py`, `python runner.py --validate configs/` |
+| Ingestion from a REST API or a seeded mock generator | `runner.py` → `ingest` |
+| Raw → clean → curated zones (Parquet) | `runner.py` → `write` |
+| Schema enforcement and type casting; uncastable values and missing columns are reported, never silently nulled | `runner.py` → `enforce_schema` |
+| Quality gate: built-in `row_count`, `column_present`, `type_cast` checks plus configured `not_null`, `unique`, `range`, `regex`, `allowed_values` rules | `runner.py` → `run_quality_checks` |
+| Curated written only when every check passes | `runner.py` → `run` |
+| Lineage record per run, including failures (`SUCCESS`, `QUALITY_FAILED`, `INGEST_FAILED`) | `lineage/lineage_log.jsonl` |
+| Retention per zone; the newest file in a zone is never deleted | `runner.py` → `apply_retention` |
+| Tests (29) and CI: validate configs, run tests, smoke-run the pipeline | `tests/`, `.github/workflows/ci.yml` |
 
-1. Loads the YAML and merges in `configs/_defaults.yaml`
-2. Ingests data from an API or a built-in mock generator
-3. Writes the untouched data to the **raw** zone
-4. Enforces the schema and casts types, then writes the **clean** zone
-5. Runs the quality checks (`not_null`, `unique`, `range`, `regex`, `allowed_values`)
-6. Publishes to the **curated** zone only if every check passes
-7. Applies retention policies per zone
-8. Appends a lineage record to `lineage/lineage_log.jsonl`
+**Planned, not in this repo yet:** a Spark/Databricks runner (Delta Lake, Lakeflow Declarative Pipelines expectations, Unity Catalog tags and lineage, Asset Bundles deployment), and file/database sources.
 
 ## Project layout
 
@@ -26,11 +31,16 @@ metadata-driven-pipeline/
 ├── configs/
 │   ├── _defaults.yaml         # storage + retention every dataset inherits
 │   └── customer_orders.yaml   # one file per dataset
+├── config_model.py            # strict pydantic model of a config
 ├── runner.py                  # the generic runner
+├── tests/                     # pytest suite
+├── docs/hld.png               # high-level design
+├── .github/workflows/ci.yml   # validate + test + smoke run
 ├── requirements.txt
-├── data/                      # created on first run (raw / clean / curated)
-└── lineage/                   # created on first run
+└── requirements-dev.txt
 ```
+
+`data/` and `lineage/` are created on the first run.
 
 ## Quick start
 
@@ -42,12 +52,19 @@ pip install -r requirements.txt
 
 python runner.py configs/customer_orders.yaml   # one dataset
 python runner.py configs/                       # every dataset in the folder
+python runner.py --validate configs/            # check configs only
 ```
 
-Expected output:
+Expected output (run IDs differ):
 
 ```text
-[SUCCESS] customer_orders  run=e02a2935  rows=500
+[OK]      customer_orders.yaml
+
+1/1 configs valid
+
+[SUCCESS] customer_orders  run=9a40ea83  rows=500
+   row_count       (table)        PASS
+   type_cast       (all)          PASS
    not_null        order_id       PASS
    unique          order_id       PASS
    range           amount         PASS
@@ -56,6 +73,8 @@ Expected output:
    wrote: raw, clean, curated
 ```
 
+Exit codes: `0` all datasets succeeded, `1` a config is invalid (nothing runs), `2` at least one dataset failed quality or ingestion.
+
 ## End-to-end walkthrough
 
 ### 1. Simulate a bad batch
@@ -63,14 +82,18 @@ Expected output:
 In `configs/customer_orders.yaml`, set `bad_rows: 6` and run again. The mock source blanks three order IDs and makes three amounts negative:
 
 ```text
-[QUALITY_FAILED] customer_orders  run=b2fc1199  rows=500
+[QUALITY_FAILED] customer_orders  run=dde9d076  rows=500
+   row_count       (table)        PASS
+   type_cast       (all)          PASS
    not_null        order_id       FAIL (3 rows)
+   unique          order_id       PASS
    range           amount         FAIL (3 rows)
-   ...
+   regex           customer_id    PASS
+   allowed_values  status         PASS
    wrote: raw, clean
 ```
 
-The batch lands in raw and clean for debugging but never reaches curated. Check `lineage/lineage_log.jsonl` for the full record. Set `bad_rows` back to `0` when done.
+The batch lands in raw and clean for debugging but never reaches curated. Set `bad_rows` back to `0` when done.
 
 ### 2. Onboard a second dataset with zero code
 
@@ -120,9 +143,25 @@ python runner.py configs/
 tail -n 2 lineage/lineage_log.jsonl
 ```
 
-The expired file is deleted and listed under `retention_removed` in the lineage record.
+The expired file is deleted and listed under `retention_removed`.
 
-### 4. Point it at a real API
+### 4. Catch a broken config before it runs
+
+Change `rule: not_null` to `rule: notnull` and `decimal(10,2)` to `decimal(10)` in `products.yaml`:
+
+```text
+[OK]      customer_orders.yaml
+[INVALID] products.yaml
+   schema: unsupported types {'price': 'decimal(10)'}; use string, int, float, timestamp or decimal(p,s)
+   quality.0.rule: Input should be 'not_null', 'unique', 'range', 'regex' or 'allowed_values'
+
+1/2 configs valid
+Fix the invalid configs above before running.
+```
+
+Nothing runs for any dataset until every config is valid. The same check runs in CI on every pull request.
+
+### 5. Point it at a real API
 
 Save as `configs/users.yaml`:
 
@@ -140,21 +179,26 @@ quality:
   - {column: email, rule: regex, pattern: "^[^@\\s]+@[^@\\s]+\\.[a-z]+$"}
 ```
 
-Use `record_path` in the source block if the records sit under a key in the JSON response.
+Use `record_path` in the source block if the records sit under a key in the JSON response. If the API is down, the run is logged as `INGEST_FAILED` and the other datasets still run.
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest -q
+```
 
 ## Config reference
 
 | Key | Purpose |
 | --- | --- |
-| `dataset` | Name used for folders and lineage (required) |
-| `source` | `type: mock` (with `rows`, `seed`, `bad_rows`, `generators`) or `type: api` (with `url`, optional `record_path`) (required) |
+| `dataset` | Lowercase name used for folders and lineage (required) |
+| `owner` | Optional owning team |
+| `source` | `type: mock` (`rows`, `seed`, `bad_rows`, `generators`) or `type: api` (`url`, optional `record_path`) (required) |
 | `schema` | Column → type: `string`, `int`, `float`, `decimal(p,s)`, `timestamp` (required) |
-| `quality` | List of rules: `not_null`, `unique`, `range` (`min`/`max`), `regex` (`pattern`), `allowed_values` (`values`) |
+| `quality` | Rules: `not_null`, `unique`, `range` (`min`/`max`), `regex` (`pattern`), `allowed_values` (`values`) |
+| `storage` | `format: parquet`, `zones` (defaults to raw, clean, curated) |
 | `governance` | Free-form tags recorded in every lineage entry |
 | `retention` | Days to keep files per zone, e.g. `raw: 7d` |
 
 Mock generators: `sequence` (`prefix`, `width`, `modulo`), `uniform` (`min`, `max`), `choice` (`values`), `recent_timestamp` (`days`).
-
-## Scaling up
-
-The configs stay the same on Databricks; only the helpers change. Schema maps to Delta Lake enforcement, quality rules to Lakeflow Declarative Pipelines expectations, governance to Unity Catalog tags, lineage to Unity Catalog lineage, and deployment to Databricks Asset Bundles.
